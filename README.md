@@ -18,6 +18,7 @@
   </p>
 
   <p align="center">
+    <a href="#-screenshots--demo-videos">📸 Screenshots</a> •
     <a href="#-one-click-downloads">📥 Downloads</a> •
     <a href="#-features">✨ Features</a> •
     <a href="#-installation-guide">📦 Installation</a> •
@@ -40,6 +41,46 @@ Pre-compiled, self-contained desktop builds with **embedded FFmpeg and yt-dlp**.
 | **🐧 Linux (Universal)** | [**Download .AppImage**](https://github.com/AdityaPatra-dev/Youtube_Download/releases/latest/download/YouTube-Downloader-x86_64.AppImage) | Portable Executable | **159 MB** | `chmod +x` & double-click to run |
 | **🐧 Linux (No FUSE)** | [**Download .tar.gz**](https://github.com/AdityaPatra-dev/Youtube_Download/releases/latest/download/YouTube-Downloader-Linux-x86_64.tar.gz) | Portable Tarball | **157 MB** | Extract & run `./youtube-downloader` |
 | **🤖 Android (APK)** | [**Download .APK**](https://github.com/AdityaPatra-dev/Youtube_Download/releases/latest/download/YouTube-Downloader.apk) | Standalone APK | **~75 MB** | Tap to install on phone |
+
+---
+
+## 📸 Screenshots & Demo Videos
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="33%">
+        <b>🏠 Home & Quick Test</b><br/><br/>
+        <img src="docs/images/home_screen.jpg" alt="YouTube Downloader Home Screen" width="230"/>
+      </td>
+      <td align="center" width="33%">
+        <b>🎬 4K / 1080p Resolution Picker</b><br/><br/>
+        <img src="docs/images/resolution_selector.jpg" alt="Resolution Selector" width="230"/>
+      </td>
+      <td align="center" width="33%">
+        <b>🎵 Hi-Res Audio Extraction</b><br/><br/>
+        <img src="docs/images/audio_formats.jpg" alt="Audio Formats MP3 FLAC WAV OPUS" width="230"/>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" width="50%">
+        <b>📋 Playlist Cherry-Picking</b><br/><br/>
+        <img src="docs/images/playlist_selector.jpg" alt="Playlist Video Selector" width="230"/>
+      </td>
+      <td align="center" width="50%">
+        <b>✅ Live Progress & File Manager</b><br/><br/>
+        <img src="docs/images/download_progress.jpg" alt="Download Progress and Downloaded Files" width="230"/>
+      </td>
+    </tr>
+  </table>
+</div>
+
+### 🎬 Demo Videos
+
+| Video | Description | Link |
+| :--- | :--- | :---: |
+| **📱 Full App Walkthrough** | Complete demo: fetching video/playlist details, selecting resolutions/audio formats, and downloading media. | [**▶️ Watch Demo Video**](docs/videos/youtube_downloader_demo.mp4) |
+| **🎞️ Downloaded Playback Clip** | Quick verification showing smooth offline playback of the downloaded MP4 file. | [**▶️ Watch Playback Clip**](docs/videos/downloaded_playback_demo.mp4) |
 
 ---
 
