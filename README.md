@@ -79,7 +79,7 @@ Pre-compiled, self-contained desktop builds with **embedded FFmpeg and yt-dlp**.
 
 | Video | Description | Link |
 | :--- | :--- | :---: |
-| **📱 Full App Walkthrough** | Complete demo: fetching video/playlist details, selecting resolutions/audio formats, and downloading media. | [**▶️ Watch Demo Video**](docs/videos/youtube_downloader_demo.mp4) |
+| **📱 Full App Walkthrough** | Complete demo: fetching video/playlist details, selecting resolutions/audio formats, and downloading media. | [**▶️ Watch Demo Video**](https://adityapatradev.web.app/projects/youtube-download/demo.mp4) |
 | **🎞️ Downloaded Playback Clip** | Quick verification showing smooth offline playback of the downloaded MP4 file. | [**▶️ Watch Playback Clip**](docs/videos/downloaded_playback_demo.mp4) |
 
 ---
