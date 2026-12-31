@@ -44,15 +44,43 @@ jobs:
         run: |
           pyinstaller --noconfirm packaging/windows/app.spec
 
-      - name: Archive Windows build artifact
+      - name: Archive Windows build artifact (.zip & Setup .exe)
+        shell: pwsh
         run: |
           Compress-Archive -Path dist/YouTubeDownloader -DestinationPath dist/YouTube-Downloader-Windows-x64.zip
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc -and (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          if (-not $iscc) { choco install innosetup -y; $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
+          $iss = @"
+          [Setup]
+          AppName=YouTube Downloader
+          AppVersion=1.4.5
+          DefaultDirName={autopf}\YouTube Downloader
+          DefaultGroupName=YouTube Downloader
+          OutputDir=dist
+          OutputBaseFilename=YouTube-Downloader-Windows-x64-Setup
+          Compression=lzma2
+          SolidCompression=yes
+          ArchitecturesAllowed=x64compatible
+          ArchitecturesInstallIn64BitMode=x64compatible
+          [Files]
+          Source: "dist\YouTubeDownloader\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+          [Icons]
+          Name: "{group}\YouTube Downloader"; Filename: "{app}\YouTubeDownloader.exe"
+          Name: "{autodesktop}\YouTube Downloader"; Filename: "{app}\YouTubeDownloader.exe"
+          "@
+          Set-Content -Path installer.iss -Value $iss
+          & $iscc installer.iss
 
-      - name: Upload Windows Artifact
+      - name: Upload Windows Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: YouTube-Downloader-Windows-x64
-          path: dist/YouTube-Downloader-Windows-x64.zip
+          path: |
+            dist/YouTube-Downloader-Windows-x64.zip
+            dist/YouTube-Downloader-Windows-x64-Setup.exe
 
   build-linux:
     name: Build Linux Portable AppImage
@@ -78,10 +106,33 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
 
-      - name: Build Linux AppImage
+      - name: Build Linux AppImage, .tar.gz, .deb & .rpm
         run: |
           chmod +x packaging/linux/build_appimage.sh packaging/linux/AppRun
           bash packaging/linux/build_appimage.sh
+          NFPM_VER="2.41.1"
+          curl -sSL "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VER}/nfpm_${NFPM_VER}_Linux_x86_64.tar.gz" | tar -xz -C /tmp nfpm
+          VER="${GITHUB_REF_NAME#v}"
+          VER="${VER:-1.4.5}"
+          cat << 'EOF' > /tmp/nfpm.yaml
+          name: "youtube-downloader"
+          arch: "amd64"
+          platform: "linux"
+          version: "${VERSION}"
+          section: "video"
+          priority: "optional"
+          maintainer: "Aditya Patra <adityapatra@users.noreply.github.com>"
+          description: "High-performance automated playlist & media downloader with yt-dlp & FFmpeg"
+          homepage: "https://github.com/AdityaPatra-dev/Youtube_Download"
+          contents:
+            - src: ./dist/youtube-downloader/
+              dst: /opt/youtube-downloader
+            - src: /opt/youtube-downloader/youtube-downloader
+              dst: /usr/local/bin/youtube-downloader
+              type: symlink
+          EOF
+          VERSION="${VER}" /tmp/nfpm pkg -p deb -f /tmp/nfpm.yaml -t "dist/YouTube-Downloader-Linux-x86_64.deb"
+          VERSION="${VER}" /tmp/nfpm pkg -p rpm -f /tmp/nfpm.yaml -t "dist/YouTube-Downloader-Linux-x86_64.rpm"
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v4
@@ -90,11 +141,51 @@ jobs:
           path: |
             dist/YouTube-Downloader-x86_64.AppImage
             dist/YouTube-Downloader-Linux-x86_64.tar.gz
+            dist/YouTube-Downloader-Linux-x86_64.deb
+            dist/YouTube-Downloader-Linux-x86_64.rpm
+
+  build-macos:
+    name: Build macOS Bundle (.zip & .dmg)
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build macOS app with PyInstaller
+        run: |
+          pyinstaller --noconfirm --windowed --name YouTubeDownloader \
+            --add-data "static:static" \
+            --add-data "templates:templates" \
+            app.py || pyinstaller --noconfirm --windowed --name YouTubeDownloader app.py
+          mkdir -p mac-out dmg-stage
+          cd dist
+          zip -r ../mac-out/YouTube-Downloader-macOS.zip YouTubeDownloader.app
+          cd ..
+          cp -R dist/YouTubeDownloader.app dmg-stage/
+          ln -s /Applications dmg-stage/Applications
+          hdiutil create -volname "YouTube Downloader" -srcfolder dmg-stage -ov -format UDZO mac-out/YouTube-Downloader-macOS.dmg
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: YouTube-Downloader-macOS
+          path: mac-out/*
 
   publish-release:
     name: Publish Release Assets
-    needs: [build-windows, build-linux]
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [build-windows, build-linux, build-macos]
+    if: always() && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && (needs.build-windows.result == 'success' || needs.build-linux.result == 'success')
     runs-on: ubuntu-latest
 
     steps:
@@ -107,8 +198,10 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: List downloaded release assets
-        run: ls -la release-assets
+      - name: Generate SHA256SUMS & List Assets
+        run: |
+          (cd release-assets && sha256sum * > SHA256SUMS)
+          ls -la release-assets
 
       - name: Determine Release Tag
         id: get_tag
